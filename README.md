@@ -63,6 +63,8 @@ url = bridge.link(session_id, "uploads/report.pdf")  # hand this to the tool
 
 ## Rewriting tool arguments
 
+The framework-agnostic core is one pure function — no LangChain, no MCP SDK:
+
 ```python
 from mcp_file_bridge.interceptors.rewrite import rewrite_local_paths
 
@@ -76,6 +78,44 @@ args, changed = rewrite_local_paths(
 if changed:
     call = call.override(args=args)
 ```
+
+### LangChain / `langchain-mcp-adapters`
+
+The adapter ships with the package and imports nothing from LangChain — it only
+relies on the interceptor contract (`name` / `args` / `override()` + a handler).
+
+```python
+from langchain_mcp_adapters.client import MultiServerMCPClient
+from mcp_file_bridge.adapters.langchain import langchain_bridge
+
+client = MultiServerMCPClient(
+    servers,
+    tool_interceptors=[
+        langchain_bridge(
+            bridge,
+            session_id=lambda: runtime.thread_id,   # resolved per call
+            is_local_path=lambda v: v.startswith("/files/"),
+            session_prefix="/files/",
+        )
+    ],
+)
+```
+
+### Writing your own adapter
+
+An adapter is ~20 lines: hand it the tool name, the arguments and the session id,
+and give back rewritten arguments. If your framework exposes any hook around tool
+calls — a middleware, a wrapper, a decorator — that is enough:
+
+```python
+args, changed = rewrite_local_paths(args, session_id=sid, bridge=bridge, is_local_path=...)
+if changed:
+    args = args  # call the tool with these instead
+```
+
+If it exposes no hook at all (a closed client with only a `url` field), put a
+proxy in front of the MCP server instead — that is the fallback, not the main path.
+
 
 ---
 
@@ -116,7 +156,7 @@ way an MCP server would, and prints status + byte count.
 
 ## Roadmap
 
-- [ ] LangChain `MultiServerMCPClient` interceptor
+- [x] LangChain `MultiServerMCPClient` interceptor
 - [ ] Official MCP Python SDK wrapper
 - [ ] S3 / MinIO presigned backend
 - [ ] TypeScript port

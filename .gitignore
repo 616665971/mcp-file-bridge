@@ -11,3 +11,6 @@ build/
 .vscode/
 *.log
 .DS_Store
+
+# pytest scratch dir
+.pytest_tmp/
