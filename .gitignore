@@ -14,3 +14,7 @@ build/
 
 # pytest scratch dir
 .pytest_tmp/
+
+dist/
+.pytest_tmp*/
+_*.txt

@@ -19,7 +19,20 @@ dependencies = []
 
 [project.optional-dependencies]
 fastapi = ["fastapi>=0.110"]
-dev = ["pytest>=8", "ruff>=0.6"]
+dev = [
+    "pytest>=8",
+    "ruff>=0.6",
+    "mcp>=1.9",
+    "langchain-mcp-adapters>=0.1",
+]
+
+[tool.hatch.build]
+# The sdist is built from the whole tree; keep scratch output out of it.
+exclude = [
+    "/.pytest_tmp*",
+    "/dist",
+    "/_*.txt",
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/mcp_file_bridge"]
@@ -27,6 +40,7 @@ packages = ["src/mcp_file_bridge"]
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
+markers = ["integration: spawns a real MCP server through a real client"]
 
 [tool.ruff]
 line-length = 120

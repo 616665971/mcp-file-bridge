@@ -116,6 +116,21 @@ if changed:
 If it exposes no hook at all (a closed client with only a `url` field), put a
 proxy in front of the MCP server instead — that is the fallback, not the main path.
 
+### Tests
+
+```bash
+uv sync --extra dev
+uv run python -m pytest -q          # 10 tests
+```
+
+Nine are unit tests with a fake request object. One (`tests/integration`) spawns a
+real stdio MCP server through the real `MultiServerMCPClient` and asserts that what
+arrives on the wire is a URL, not the local path — that is the test which keeps the
+"three lines" claim honest.
+
+Note for Windows: pass `--basetemp=.pytest_tmp` if your sandbox blocks pytest from
+deleting its temp directories.
+
 
 ---
 

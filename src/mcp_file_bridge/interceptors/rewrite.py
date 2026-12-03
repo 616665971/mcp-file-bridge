@@ -11,10 +11,13 @@ Design notes:
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 from typing import Any
 
 from ..bridge import FileBridge
+
+logger = logging.getLogger(__name__)
 
 
 def rewrite_local_paths(
@@ -34,7 +37,8 @@ def rewrite_local_paths(
         rel_path = value.removeprefix(session_prefix).lstrip("/")
         try:
             result[key] = bridge.link(session_id, rel_path)
-        except Exception:  # noqa: BLE001 - a bad path must not break the tool call
+        except Exception as exc:  # noqa: BLE001 - a bad path must not break the tool call
+            logger.debug("left %r untouched: %s", rel_path, exc)
             continue
         changed.append(key)
     return result, changed
