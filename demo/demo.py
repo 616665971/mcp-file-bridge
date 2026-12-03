@@ -6,9 +6,11 @@
 
 from __future__ import annotations
 
+import socket
 import tempfile
 import threading
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -18,7 +20,14 @@ from fastapi import FastAPI
 from mcp_file_bridge import FileBridge, HmacSigner
 from mcp_file_bridge.endpoints.fastapi import mount_bridge
 
-PORT = 8765
+
+def _free_port() -> int:
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        return sock.getsockname()[1]
+
+
+PORT = _free_port()
 BASE_URL = f"http://127.0.0.1:{PORT}"
 
 
@@ -40,14 +49,24 @@ def main() -> None:
 
         server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=PORT, log_level="warning"))
         threading.Thread(target=server.run, daemon=True).start()
-        time.sleep(1.5)
 
         url = bridge.link(session_id, "uploads/report.pdf")
         print(f"link: {url[:96]}…")
 
-        with urllib.request.urlopen(url) as response:
-            body = response.read()
-            print(f"fetch: {response.status} {len(body)} bytes {response.headers.get('content-type')}")
+        # Wait for the socket instead of guessing with sleep(): a fixed delay is
+        # both slower than needed and wrong on a loaded machine.
+        for _ in range(100):
+            try:
+                with urllib.request.urlopen(url) as response:
+                    body = response.read()
+                    print(f"fetch: {response.status} {len(body)} bytes {response.headers.get('content-type')}")
+                break
+            except urllib.error.URLError as exc:
+                if isinstance(exc, urllib.error.HTTPError):
+                    raise
+                time.sleep(0.1)
+        else:
+            raise RuntimeError(f"demo server did not start on {BASE_URL}")
 
         tampered = url[:-1] + ("0" if url[-1] != "0" else "1")
         try:

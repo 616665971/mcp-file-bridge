@@ -18,7 +18,7 @@ classifiers = [
 dependencies = []
 
 [project.optional-dependencies]
-fastapi = ["fastapi>=0.110"]
+fastapi = ["fastapi>=0.110", "uvicorn>=0.27"]
 dev = [
     "pytest>=8",
     "ruff>=0.6",
