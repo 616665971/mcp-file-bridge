@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "mcp-file-bridge"
-version = "0.1.0"
+version = "0.1.1"
 description = "Give external MCP servers a signed, expiring link to user files — no base64, no shared volumes."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -30,6 +30,8 @@ dev = [
 # The sdist is built from the whole tree; keep scratch output out of it.
 exclude = [
     "/.pytest_tmp*",
+    "/.verify",
+    "/.venv",
     "/dist",
     "/_*.txt",
 ]
