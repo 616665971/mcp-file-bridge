@@ -32,9 +32,16 @@ from pathlib import Path
 import httpx
 from mcp import ClientSession, StdioServerParameters, types
 from mcp.client.stdio import stdio_client
-from mcp.client.streamable_http import streamablehttp_client
 from mcp.server.lowlevel import Server
 from mcp.server.stdio import stdio_server
+
+try:  # mcp 1.x: the helper returns a (read, write, get_session_id) triple
+    from mcp.client.streamable_http import streamablehttp_client
+except ImportError as exc:  # mcp 2.x renamed it and changed the yielded value
+    raise RuntimeError(
+        "mcp-file-bridge proxy needs the 1.x MCP SDK: "
+        "pip install \"mcp-file-bridge[proxy]\" (pins mcp>=1.9,<2)"
+    ) from exc
 
 from .bridge import FileAccessError, FileBridge
 from .signer import DEFAULT_TTL_SECONDS, HmacSigner

@@ -225,7 +225,8 @@ without a per-session bucket or policy change.
 
 Interceptors need a seam in the client's code. Desktop apps and hosted agent
 platforms have none — for those, point the MCP config at this process instead of at
-the real server (install with `pip install "mcp-file-bridge[proxy]"`):
+the real server (install with `pip install "mcp-file-bridge[proxy]"`, which pins
+`mcp>=1.9,<2` — the 2.x SDK renamed the streamable-HTTP helper and is not supported yet):
 
 ```json
 {
