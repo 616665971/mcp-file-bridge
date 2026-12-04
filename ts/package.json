@@ -1,0 +1,23 @@
+{
+  "name": "mcp-file-bridge",
+  "version": "0.1.0",
+  "description": "Give external MCP servers a signed, expiring link to user files.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": ["dist"],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "tsx --test tests/*.test.ts"
+  },
+  "keywords": ["mcp", "model-context-protocol", "file-transfer", "presigned-url"],
+  "license": "Apache-2.0",
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0"
+  }
+}

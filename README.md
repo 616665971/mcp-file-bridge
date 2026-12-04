@@ -116,17 +116,44 @@ if changed:
 If it exposes no hook at all (a closed client with only a `url` field), put a
 proxy in front of the MCP server instead — that is the fallback, not the main path.
 
+### Node / TypeScript
+
+`ts/` is a dependency-free port with the same wire format — a link minted by one
+language verifies in the other (`ts/tests/signer.test.ts` pins a Python-produced
+signature vector).
+
+```ts
+import { FileBridge, HmacSigner, rewriteLocalPaths } from "mcp-file-bridge";
+
+const bridge = new FileBridge({
+  rootFor: (sessionId) => `/data/sessions/${sessionId}`,
+  signer: new HmacSigner(process.env.BRIDGE_SECRET!),
+  baseUrl: "http://platform:8000",
+});
+
+const { args } = rewriteLocalPaths(toolArgs, {
+  sessionId,
+  bridge,
+  isLocalPath: (v) => v.startsWith("/files/"),
+  sessionPrefix: "/files/",
+});
+```
+
+```bash
+cd ts && npm install && npm test && npm run build
+```
+
 ### Tests
 
 ```bash
 uv sync --extra dev
-uv run python -m pytest -q          # 10 tests
+uv run python -m pytest -q          # 14 tests
 ```
 
-Nine are unit tests with a fake request object. One (`tests/integration`) spawns a
-real stdio MCP server through the real `MultiServerMCPClient` and asserts that what
-arrives on the wire is a URL, not the local path — that is the test which keeps the
-"three lines" claim honest.
+Thirteen are unit tests. One (`tests/integration`) spawns a real stdio MCP server
+through the real `MultiServerMCPClient` and asserts that what arrives on the wire
+is a URL, not the local path — that is the test which keeps the "three lines"
+claim honest.
 
 Note for Windows: pass `--basetemp=.pytest_tmp` if your sandbox blocks pytest from
 deleting its temp directories.
@@ -174,7 +201,7 @@ way an MCP server would, and prints status + byte count.
 - [x] LangChain `MultiServerMCPClient` interceptor
 - [ ] Official MCP Python SDK wrapper
 - [ ] S3 / MinIO presigned backend
-- [ ] TypeScript port
+- [x] TypeScript port
 - [ ] `auto` mode: path for stdio, URL for streamable HTTP
 
 ## Relationship to SEP-2356
