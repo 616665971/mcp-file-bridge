@@ -221,6 +221,55 @@ without a per-session bucket or policy change.
 
 ---
 
+## Proxy for clients you don't control
+
+Interceptors need a seam in the client's code. Desktop apps and hosted agent
+platforms have none — for those, point the MCP config at this process instead of at
+the real server (install with `pip install "mcp-file-bridge[proxy]"`):
+
+```json
+{
+  "mcpServers": {
+    "firstarrival": {
+      "command": "python",
+      "args": [
+        "-m", "mcp_file_bridge.proxy",
+        "--upstream-url", "http://127.0.0.1:19100/mcp",
+        "--session-id", "3d49a74b-72e3-4149-821e-642d8e7aaf4e",
+        "--root-template", "/app/saves/threads/{session}/user-data",
+        "--base-url", "http://127.0.0.1:15050",
+        "--secret", "the-same-secret-your-platform-signs-with"
+      ]
+    }
+  }
+}
+```
+
+The proxy speaks stdio to the client, opens the real server (stdio via
+`--upstream-command`, or streamable HTTP via `--upstream-url`), forwards
+`tools/list`, and rewrites file arguments on `tools/call`. Drop `--base-url` when
+both processes share a filesystem: the upstream then receives the local path.
+
+Two properties worth knowing:
+
+- **The model never sees the secret**, so it cannot mint a link for another session.
+  Pass the session id in the config, not in a tool argument.
+- **One proxy process per session.** That is what makes "the scope is the
+  conversation" true without asking the client to send a session id.
+
+Anything the proxy does not have to touch — non-string arguments, strings that are
+not files, nested objects — is forwarded untouched.
+
+Two notes from real deployments:
+
+- **Proxies:** upstream HTTP bypasses `HTTP(S)_PROXY` and the OS proxy by default,
+  because Windows registry proxies also apply to `localhost` and some produce
+  confusing `502`s. Pass `--trust-env-proxy` if the real server is only reachable
+  through a corporate proxy.
+- **`NO_PROXY` matters:** if your client (the platform) fetches the signed link, make
+  sure its own proxy settings exclude the platform host, or the download goes to the
+  proxy instead of the platform.
+
 ## Demo
 
 ```bash
