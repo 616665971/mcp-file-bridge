@@ -186,6 +186,41 @@ Put it behind HTTPS in production, keep the TTL short, and do not log full URLs.
 
 ---
 
+## Object storage (S3 / MinIO)
+
+If the files already live in S3-compatible storage, don't copy them through your app:
+let the store hand out the URL. `S3Bridge` is a drop-in replacement for `FileBridge`
+— same `link(session_id, rel_path)` call, same adapter wiring.
+
+```python
+from mcp_file_bridge import S3Bridge, S3FileStore, S3Settings
+
+store = S3FileStore(
+    S3Settings(
+        bucket="agent-uploads",
+        access_key="...",
+        secret_key="...",
+        endpoint_url="http://minio:9000",  # omit for AWS
+        region="us-east-1",
+        key_prefix="threads",              # optional: tenants/42, etc.
+    )
+)
+bridge = S3Bridge(store=store, ttl=900)
+bridge.link("session-1", "uploads/data.npz")  # -> presigned GET, valid 15 min
+```
+
+SigV4 query signing is implemented with the standard library, so this stays a
+zero-dependency install. Two things behave differently from the local bridge:
+
+- **No endpoint of your own.** S3 serves the bytes; `mount_bridge()` is not needed.
+- **No free existence check.** Pass `exists=lambda session_id, rel_path: ...` if you
+  want a missing object to fail at link time instead of at the MCP server.
+
+The session id becomes a key prefix, so one bucket can serve every conversation
+without a per-session bucket or policy change.
+
+---
+
 ## Demo
 
 ```bash
@@ -200,7 +235,7 @@ way an MCP server would, and prints status + byte count.
 
 - [x] LangChain `MultiServerMCPClient` interceptor
 - [ ] Official MCP Python SDK wrapper
-- [ ] S3 / MinIO presigned backend
+- [x] S3 / MinIO presigned backend
 - [x] TypeScript port
 - [ ] `auto` mode: path for stdio, URL for streamable HTTP
 
