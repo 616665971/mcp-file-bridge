@@ -270,6 +270,49 @@ Two notes from real deployments:
   sure its own proxy settings exclude the platform host, or the download goes to the
   proxy instead of the platform.
 
+## DeepSeek Harness (DSH) and other per-session hosts
+
+Hosts that mount one stdio server per conversation hand the proxy two useful facts
+for free, and withhold a third:
+
+- **given:** the process runs with `cwd` = the session's workspace
+  (`mountAcpMcpServers(agentCtx, servers, sessionCwd)` sets `cwd: sessionCwd`);
+- **given:** a fresh process per session, so killing the conversation kills the bridge;
+- **not given:** the session id — nothing puts it in `env` or in the arguments.
+
+That is what `--session-id-from-cwd` is for: the working directory name becomes the
+session, and `--root-template .` treats that workspace as the file root.
+
+```json
+{
+  "mcpServers": {
+    "firstarrival": {
+      "command": "python",
+      "args": [
+        "-m", "mcp_file_bridge.proxy",
+        "--upstream-url", "http://127.0.0.1:19100/mcp",
+        "--session-id-from-cwd",
+        "--root-template", ".",
+        "--base-url", "http://127.0.0.1:15050",
+        "--secret", "from-your-platform-config",
+        "--virtual-prefix", "/home/gem/user-data"
+      ]
+    }
+  }
+}
+```
+
+Two adjustments cover the other storage layouts:
+
+| Where the uploads are | `--root-template` |
+|---|---|
+| inside the session workspace | `.` (default shape above) |
+| a sibling directory of the workspace | `../user-data` |
+| a global tree keyed by session (`/saves/threads/<id>/user-data`) | `/saves/threads/{session}/user-data` |
+
+If your host puts uploads somewhere unrelated to `cwd`, pass `--session-id` instead
+and let the template place `{session}`.
+
 ## Demo
 
 ```bash

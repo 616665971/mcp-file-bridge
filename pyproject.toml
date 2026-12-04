@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "mcp-file-bridge"
-version = "0.3.0"
+version = "0.3.1"
 description = "Give external MCP servers a signed, expiring link to user files - no base64, no shared volumes."
 readme = "README.md"
 requires-python = ">=3.10"

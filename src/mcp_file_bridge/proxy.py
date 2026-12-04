@@ -1,4 +1,4 @@
-﻿"""stdio proxy that rewrites file arguments on their way to an upstream MCP server.
+"""stdio proxy that rewrites file arguments on their way to an upstream MCP server.
 
 Some clients (desktop apps, an agent platform you do not control) have nowhere to
 install an interceptor. For those, run this process as the MCP server they talk to:
@@ -108,22 +108,35 @@ def _http_client_factory(args: argparse.Namespace):
     return factory
 
 
+def session_id_for(args: argparse.Namespace) -> str:
+    """Explicit ``--session-id``, or the working directory name.
+
+    Hosts that mount one stdio server per conversation (DeepSeek Harness does this)
+    spawn the process inside the session's workspace and pass no id anywhere. Then
+    the directory name is the session, and the config needs no interpolation.
+    """
+    if args.session_id:
+        return args.session_id
+    return Path.cwd().name
+
+
 def build_link_for(args: argparse.Namespace) -> LinkFor:
     """Either signed links (``--base-url``) or local paths (same filesystem)."""
     if not args.root_template:
         raise SystemExit("--root-template is required, e.g. /saves/threads/{session}/user-data")
 
-    root = Path(args.root_template.format(session=args.session_id)).resolve()
+    session_id = session_id_for(args)
+    root = Path(args.root_template.format(session=session_id)).resolve()
     bridge = FileBridge(
-        root_for=lambda session_id: root,
+        root_for=lambda _session_id: root,
         signer=HmacSigner(args.secret or ""),
         base_url=args.base_url,
         ttl=args.ttl,
         route_prefix=args.route_prefix,
     )
     if args.base_url:
-        return lambda rel_path: bridge.link(args.session_id, rel_path)
-    return lambda rel_path: str(bridge.resolve(args.session_id, rel_path))
+        return lambda rel_path: bridge.link(session_id, rel_path)
+    return lambda rel_path: str(bridge.resolve(session_id, rel_path))
 
 
 async def serve(args: argparse.Namespace, rewrite: Rewriter) -> None:
@@ -149,7 +162,13 @@ def _parser() -> argparse.ArgumentParser:
     upstream.add_argument("--upstream-command", help="stdio command of the real server")
     parser.add_argument("--upstream-arg", action="append", default=[], help="argument for --upstream-command")
     parser.add_argument("--upstream-env", action="append", default=[], metavar="K=V")
-    parser.add_argument("--session-id", required=True)
+    session = parser.add_mutually_exclusive_group(required=True)
+    session.add_argument("--session-id", help="scope every link to this conversation")
+    session.add_argument(
+        "--session-id-from-cwd",
+        action="store_true",
+        help="use the working directory name as the session id (hosts that spawn one proxy per session)",
+    )
     parser.add_argument("--virtual-prefix", default="/home/gem/user-data")
     parser.add_argument("--root-template", default="", help="e.g. /saves/threads/{session}/user-data")
     parser.add_argument("--base-url", default="", help="platform base URL; omit to hand out local paths")

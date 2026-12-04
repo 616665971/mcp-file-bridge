@@ -59,6 +59,56 @@ def test_virtual_prefix_matches_whole_segment() -> None:
     assert rewritten["b"] == "link:y.npz"
 
 
+def test_session_id_can_come_from_the_working_directory(tmp_path: Path, monkeypatch) -> None:
+    from types import SimpleNamespace
+
+    from mcp_file_bridge.proxy import session_id_for
+
+    assert session_id_for(SimpleNamespace(session_id="explicit")) == "explicit"
+
+    (tmp_path / "f3c1a2e4").mkdir()
+    monkeypatch.chdir(tmp_path / "f3c1a2e4")
+    assert session_id_for(SimpleNamespace(session_id=None)) == "f3c1a2e4"
+
+def test_proxy_derives_session_from_cwd_like_a_host_that_mounts_per_session(tmp_path: Path) -> None:
+    """The DeepSeek Harness shape: one proxy per conversation, spawned in its workspace."""
+    session_dir = tmp_path / "f3c1a2e4"
+    (session_dir / "uploads").mkdir(parents=True)
+    (session_dir / "uploads" / "data.npz").write_bytes(b"payload")
+
+    params = StdioServerParameters(
+        command=sys.executable,
+        args=[
+            "-m",
+            "mcp_file_bridge.proxy",
+            "--upstream-command",
+            sys.executable,
+            "--upstream-arg",
+            str(FAKE_SERVER),
+            "--session-id-from-cwd",
+            "--root-template",
+            ".",
+            "--base-url",
+            "http://platform:8000",
+            "--secret",
+            "secret",
+            "--virtual-prefix",
+            "/virt",
+        ],
+        cwd=str(session_dir),
+        env={**os.environ, "PYTHONPATH": str(ROOT / "src")},
+    )
+
+    async def scenario() -> str:
+        async with stdio_client(params) as (read, write), ClientSession(read, write) as session:
+            await session.initialize()
+            result = await session.call_tool("start_run", {"input_path": "/virt/uploads/data.npz"})
+            return result.content[0].text
+
+    payload = json.loads(asyncio.run(scenario()))
+    assert payload["input_path"].startswith("http://platform:8000/mcp-files/uploads/data.npz?session=f3c1a2e4")
+
+
 def test_proxy_hands_the_upstream_a_signed_link(tmp_path: Path) -> None:
     session_root = tmp_path / "s1"
     session_root.mkdir()
