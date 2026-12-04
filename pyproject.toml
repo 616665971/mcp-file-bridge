@@ -35,6 +35,7 @@ exclude = [
     "/.venv",
     "/dist",
     "/_*.txt",
+    "/uv.lock",
 ]
 
 [tool.hatch.build.targets.wheel]
