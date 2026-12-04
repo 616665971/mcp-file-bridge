@@ -11,7 +11,7 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "test": "tsx --test tests/*.test.ts"
+    "test": "tsx --test tests/signer.test.ts tests/bridge.test.ts"
   },
   "keywords": ["mcp", "model-context-protocol", "file-transfer", "presigned-url"],
   "license": "Apache-2.0",
