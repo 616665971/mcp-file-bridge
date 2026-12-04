@@ -1,8 +1,8 @@
-"""S3 presigning: check the signature against AWS's published example, then scope."""
+﻿"""S3 presigning: check the signature against AWS's published example, then scope."""
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 
 import pytest
 
@@ -18,7 +18,7 @@ AWS_DOC_URL = (
     "&X-Amz-SignedHeaders=host"
     "&X-Amz-Signature=aeeed9bbccd4d02ee5c0109b86d86835f995330da4c265957d157751f604d404"
 )
-FROZEN = datetime(2013, 5, 24, tzinfo=UTC)
+FROZEN = datetime(2013, 5, 24, tzinfo=timezone.utc)
 
 
 def _settings(**overrides) -> S3Settings:

@@ -1,11 +1,11 @@
-"""Serve session files straight from S3-compatible storage with a presigned URL.
+﻿"""Serve session files straight from S3-compatible storage with a presigned URL.
 
 The local :class:`~mcp_file_bridge.bridge.FileBridge` assumes the platform can
 reach the files on its own disk and can open an endpoint. When the files already
 live in S3 (or MinIO, R2, OSS, COS), there is no reason to copy the bytes through
 the app: ask the store for a presigned GET URL and hand that to the MCP server.
 
-Signing here is implemented with the standard library only — same SigV4 query
+Signing here is implemented with the standard library only 鈥?same SigV4 query
 authentication every S3 client uses, so no ``boto3`` dependency is required.
 """
 
@@ -15,7 +15,7 @@ import hashlib
 import hmac
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from urllib.parse import quote, urlencode, urlparse
 
 from .bridge import FileAccessError
@@ -98,7 +98,7 @@ class S3FileStore:
         """Return a query-signed GET URL for ``key``."""
         if ttl <= 0 or ttl > 604800:
             raise ValueError("ttl must be between 1 and 604800 seconds (S3 limit)")
-        moment = now or datetime.now(UTC)
+        moment = now or datetime.now(timezone.utc)
         amz_date = moment.strftime("%Y%m%dT%H%M%SZ")
         date_stamp = moment.strftime("%Y%m%d")
         scope = f"{date_stamp}/{self._settings.region}/s3/aws4_request"
